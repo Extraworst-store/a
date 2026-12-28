@@ -14385,6 +14385,61 @@ end)
 table.insert(unloadCallbacks,function() if keyConn then keyConn:Disconnect() end end)
 genv.RayfieldGen2_Cleanup=function() Library:Unload() end
 
+
+-- Required compatibility objects from the previous UI bootstrap.
+local failures = {}
+local hub = { state = {} }
+
+-- The legacy feature-registration layer expects Window:AddTab().
+-- Rayfield Gen2 exposes Window:CreateTab(), so bridge the old method here.
+function Window:AddTab(tabOptions)
+	tabOptions = tabOptions or {}
+	local tabName = tabOptions.Name or "Tab"
+	local page = createPage(tabName, tabOptions.Icon)
+	local tabApi = {}
+
+	function tabApi:AddSubTab(subOptions)
+		subOptions = subOptions or {}
+		local subName = subOptions.Name or "Page"
+		local subPage = createPage(tabName .. " • " .. subName, tabOptions.Icon)
+		local subApi = {}
+
+		function subApi:AddGroupbox(groupOptions)
+			groupOptions = groupOptions or {}
+			if subPage then
+				pcall(function()
+					subPage:CreateSection(groupOptions.Name or groupOptions.Title or "Feature")
+				end)
+			end
+			return makeControlApi(subPage)
+		end
+		function subApi:AddLeftGroupbox(name, _, description)
+			return subApi:AddGroupbox({Name=name, Description=description})
+		end
+		function subApi:AddRightGroupbox(name, _, description)
+			return subApi:AddGroupbox({Name=name, Description=description})
+		end
+		return subApi
+	end
+
+	function tabApi:AddGroupbox(groupOptions)
+		groupOptions = groupOptions or {}
+		if page then
+			pcall(function()
+				page:CreateSection(groupOptions.Name or groupOptions.Title or "Feature")
+			end)
+		end
+		return makeControlApi(page)
+	end
+	function tabApi:AddLeftGroupbox(name, _, description)
+		return tabApi:AddGroupbox({Name=name, Description=description})
+	end
+	function tabApi:AddRightGroupbox(name, _, description)
+		return tabApi:AddGroupbox({Name=name, Description=description})
+	end
+	return tabApi
+end
+
 local Tabs = {
 	Killer = Window:AddTab({ Name = "Killer", Icon = "swords", SubTabs = true, Description = "Combat & killer utilities" }),
 	Survivor = Window:AddTab({ Name = "Survivor", Icon = "shield", SubTabs = true, Description = "Survival, dodge & item tools" }),
