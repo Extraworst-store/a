@@ -14388,7 +14388,8 @@ genv.RayfieldGen2_Cleanup=function() Library:Unload() end
 
 -- Required compatibility objects from the previous UI bootstrap.
 local failures = {}
-local hub = { state = {} }
+local Host = { hub = {}, state = { guiVaultConns = {} } }
+local hub = Host.hub
 
 -- The legacy feature-registration layer expects Window:AddTab().
 -- Rayfield Gen2 exposes Window:CreateTab(), so bridge the old method here.
